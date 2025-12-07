@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meine Rezepte PWA</title>
+    <script src="https://unpkg.com/dexie@latest/dist/dexie.js"></script>
+    <link rel="stylesheet" href="src/css/style.css">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+    <div id="app" v-cloak>
+    <header>
+        <h1>🍳 Meine Rezepte</h1>
+        <button @click="toggleView('settings')" class="btn-icon">⚙️</button> 
+    </header>
+
+    <nav class="bottom-nav">
+        <div class="nav-item" @click="toggleView('list')" :class="{ active: currentView === 'list' }">
+            <span class="icon">📜</span>
+            <span>Liste</span>
+        </div>
+        
+        <div class="nav-item" @click="toggleView('shopping-list')" :class="{ active: currentView === 'shopping-list' }">
+            <span class="icon">🛒</span>
+            <span>Einkauf</span>
+        </div>
+        
+        <div class="nav-item" @click="toggleView('swipe-view')" :class="{ active: currentView === 'swipe-view' }">
+            <span class="icon">🎲</span>
+            <span>Entdecken</span>
+        </div>
+        
+        <div class="nav-item btn-fab" @click="toggleView('form')">
+            <span class="icon">+</span>
+        </div>
+        <div class="nav-item" @click="toggleView('filters')" :class="{ active: currentView === 'filters' }">
+            <span class="icon">🔎</span>
+            <span>Suchen</span>
+        </div>
+    </nav>
+    
+        <main v-if="currentView === 'list'" class="list-view">
+            <div class="filter-badges-container" v-if="activeFilterBadges.length > 0">
+                <span class="badge-label">Filter:</span>
+                <span v-for="badge in activeFilterBadges" :key="badge.key" class="filter-badge">
+                    {{ badge.label }}
+                    <button @click="clearFilter(badge.key)" class="badge-clear-btn">x</button>
+                </span>
+            </div>
+            
+            <div v-if="filteredRecipes.length === 0" class="empty-state">
+                <p>Keine Rezepte gefunden. Versuche, die Filter zurückzusetzen oder ein neues Rezept hinzuzufügen.</p>
+                <button @click="resetFilters" class="btn-secondary">Filter zurücksetzen</button>
+            </div>
+
+            <div class="recipe-grid">
+                <div v-for="rezept in filteredRecipes" :key="rezept.id" class="recipe-card">
+                    <button class="favorite-btn" @click.stop="toggleFavorite(rezept.id, rezept.isFavorite)">
+                        {{ rezept.isFavorite ? '❤️' : '🤍' }}
+                    </button>
+                    
+                    <button class="cart-btn-card" 
+                            @click.stop="toggleShoppingList(rezept.id, rezept.isOnShoppingList)"
+                            :class="{ 'in-cart': rezept.isOnShoppingList }">
+                        {{ rezept.isOnShoppingList ? '✅' : '🛒' }}
+                    </button>
+
+                    <div @click="openDetail(rezept)" style="cursor: pointer; width: 100%; padding-top: 25px;"> 
+                        <div class="card-image" :style="rezept.bild_dataurl ? { backgroundImage: 'url(' + rezept.bild_dataurl + ')' } : {}">
+                            <span v-if="!rezept.bild_dataurl">🍲</span>
+                        </div>
+                        <div class="card-content">
+                            <h3>{{ rezept.titel }}</h3>
+                            <div class="card-meta">
+                                <span>⏱️ {{ rezept.zubereitungszeit_min }} Min</span>
+                                <span>🏷️ {{ rezept.kategorien.typ[0] }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+       <main v-if="currentView === 'detail' && selectedRecipe" class="detail-view">
+            <button @click="toggleView('list')" class="btn-back">⬅️ Zurück zur Liste</button>
+            
+            <div class="detail-image" :style="selectedRecipe.bild_dataurl ? { backgroundImage: 'url(' + selectedRecipe.bild_dataurl + ')' } : {}">
+                <span v-if="!selectedRecipe.bild_dataurl">🍲</span>
+            </div>
+
+            <div class="detail-title">
+                <h2>{{ selectedRecipe.titel }}</h2>
+            </div>
+            
+            ---
+
+            <div class="top-actions" style="display: flex; gap: 10px; margin-bottom: 20px;">
+                
+                <button @click="startCookingMode(selectedRecipe)" class="btn-primary" style="flex-grow: 1; background-color: #2e7d32;">
+                    👨‍🍳 Kochen
+                </button>
+                
+                <button @click="toggleFavorite(selectedRecipe.id, selectedRecipe.isFavorite)" 
+                        class="btn-secondary" 
+                        style="flex-grow: 1; background-color: #f44336; color: white;">
+                    {{ selectedRecipe.isFavorite ? '❤️ Favorit' : '🤍 Favorit' }}
+                </button>
+
+                <button @click="toggleShoppingList(selectedRecipe.id, selectedRecipe.isOnShoppingList)"
+                        class="btn-secondary" 
+                        :class="{ 'in-cart': selectedRecipe.isOnShoppingList }"
+                        style="flex-grow: 1; background-color: #03a9f4; color: white;">
+                    {{ selectedRecipe.isOnShoppingList ? '✅ Liste' : '🛒 Liste' }}
+                </button>
+            </div>
+
+            <hr>
+
+            <h3>Details</h3>
+            <div class="recipe-meta">
+                <div class="recipe-meta-item">
+                    <span>⏱️ Zubereitung</span>
+                    <strong>{{ selectedRecipe.zubereitungszeit_min }} Min</strong>
+                </div>
+                <div class="recipe-meta-item">
+                    <span>🍽️ Aufwand</span>
+                    <strong>{{ selectedRecipe.kategorien.aufwand }}</strong>
+                </div>
+                <div class="recipe-meta-item">
+                    <span>🏷️ Kategorie</span>
+                    <strong>{{ selectedRecipe.kategorien.typ[0] }}</strong>
+                </div>
+                <div class="recipe-meta-item">
+                    <span>🥑 Ernährung</span>
+                    <strong>{{ selectedRecipe.kategorien.ernaehrung[0] }}</strong>
+                </div>
+                
+                <div class="recipe-meta-item">
+                    <span>📅 Zuletzt gekocht</span>
+                    <strong :title="selectedRecipe.last_cooked_date ? new Date(selectedRecipe.last_cooked_date).toLocaleDateString() : 'Noch nie gekocht'">
+                        {{ timeSinceCooked(selectedRecipe.last_cooked_date) }}
+                    </strong>
+                </div>
+            </div>
+            
+            <button 
+                @click="markAsCooked(selectedRecipe.id)" 
+                class="btn-secondary" 
+                style="margin-top: 15px; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto;"
+            >
+                Heute gekocht markieren 🧑‍🍳
+            </button>
+
+            <hr>
+
+            <h3>Zutaten</h3>
+            <ul class="ingredient-list">
+                <li v-for="zutat in selectedRecipe.zutaten">
+                    <strong>{{ zutat.menge }}</strong> {{ zutat.name }}
+                </li>
+            </ul>
+
+            <h3>Zubereitung</h3>
+            <ol class="instructions">
+                <li v-for="schritt in selectedRecipe.anleitung_schritte">{{ schritt }}</li>
+            </ol>
+
+            <div v-if="selectedRecipe.notizen">
+                <h3>Notizen</h3>
+                <p>{{ selectedRecipe.notizen }}</p>
+            </div>
+            
+            <hr>
+            
+            <h3>Verwaltung</h3>
+            <div class="detail-actions" style="margin-top: 10px; flex-direction: row; flex-wrap: wrap; gap: 10px;">
+                <button @click="editRecipe(selectedRecipe)" class="btn-secondary" style="flex-grow: 1;">✏️ Bearbeiten</button>
+                <button @click="deleteCurrentRecipe" class="btn-danger" style="flex-grow: 1;">🗑️ Löschen</button>
+
+                <button @click="shareRecipe(selectedRecipe)" class="btn-secondary" style="flex-grow: 1;">🔗 Teilen</button>
+                <button @click="copyTemplateForAI(selectedRecipe)" class="btn-secondary" style="flex-grow: 1;">🤖 JSON kopieren</button>
+            </div>
+        </main>
+
+        <main v-if="currentView === 'cooking-mode'" class="cooking-view">
+            <div class="cooking-header">
+                <button @click="exitCooking" class="btn-secondary">❌ Beenden</button>
+                <span class="step-indicator">Schritt {{ currentStepIndex + 1 }} / {{ selectedRecipe.anleitung_schritte.length }}</span>
+                <button @click="showIngredientsModal = true" class="btn-secondary">🥕 Zutaten</button>
+            </div>
+
+            <div class="step-content">
+                <h2 class="big-step-text">{{ selectedRecipe.anleitung_schritte[currentStepIndex] }}</h2>
+            </div>
+
+            <div class="timer-box" :class="{ 'timer-running': timer.running, 'timer-alarm': timer.alarm }">
+                <div v-if="!timer.running && !timer.alarm" class="timer-setup">
+                    <input type="number" v-model="timer.inputMin" placeholder="00" min="0">
+                    <span>:</span>
+                    <input type="number" v-model="timer.inputSec" placeholder="00" min="0" max="59">
+                    <button @click="startTimer" class="btn-primary">▶️ Start</button>
+                </div>
+                
+                <div v-else class="timer-display">
+                    <span class="countdown">{{ formatTimer(timer.timeLeft) }}</span>
+                    <div class="timer-controls">
+                        <button v-if="timer.alarm" @click="resetTimer" class="btn-primary">🔕 Stop</button>
+                        <button v-else @click="resetTimer" class="btn-secondary">⏹️ Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cooking-nav">
+                <button 
+                    @click="prevStep" 
+                    class="nav-btn" 
+                    :disabled="currentStepIndex === 0"
+                >⬅️ Zurück</button>
+                
+                <button 
+                    @click="nextStep" 
+                    class="nav-btn primary"
+                    :disabled="currentStepIndex === selectedRecipe.anleitung_schritte.length - 1"
+                >Weiter ➡️</button>
+            </div>
+
+            <div v-if="showIngredientsModal" class="ingredients-modal-overlay" @click="showIngredientsModal = false">
+                <div class="ingredients-modal" @click.stop>
+                    <h3>Zutaten</h3>
+                    <ul>
+                        <li v-for="z in selectedRecipe.zutaten">
+                            <strong>{{ z.menge }}</strong> {{ z.name }}
+                        </li>
+                    </ul>
+                    <button @click="showIngredientsModal = false" class="btn-primary full-width">Schließen</button>
+                </div>
+            </div>
+        </main>
+        
+        <main v-if="currentView === 'shopping-list'" class="shopping-view">
+            <h2>🛒 Einkaufsliste</h2>
+            
+            <div v-if="shoppingListRecipes.length === 0" class="empty-state">
+                <p>Deine Einkaufsliste ist leer.</p>
+                <button @click="currentView = 'list'" class="btn-primary">Rezepte durchstöbern</button>
+            </div>
+
+            <div v-for="rezept in shoppingListRecipes" :key="rezept.id" class="shopping-item">
+                <div class="shopping-header">
+                    <div class="shopping-thumb" 
+                         :style="rezept.bild_dataurl ? { backgroundImage: 'url(' + rezept.bild_dataurl + ')' } : {}">
+                         <span v-if="!rezept.bild_dataurl">🍲</span>
+                    </div>
+                    
+                    <div class="shopping-title">
+                        <h3>{{ rezept.titel }}</h3>
+                        <button @click="toggleShoppingList(rezept.id, true)" class="btn-icon remove-btn">🗑️ Entfernen</button>
+                    </div>
+                </div>
+
+                <ul class="shopping-ingredients">
+                    <li v-for="(zutat, idx) in rezept.zutaten" :key="idx">
+                        <label class="checkbox-container">
+                            <input type="checkbox">
+                            <span class="checkmark"></span>
+                            <span class="ing-text"><strong>{{ zutat.menge }}</strong> {{ zutat.name }}</span>
+                        </label>
+                    </li>
+                </ul>
+            </div>
+        </main>
+        
+        <main v-if="currentView === 'swipe-view'" class="swipe-view">
+            <h2>🎲 Heute Kochen?</h2>
+            <p class="swipe-hint">Wische nach rechts für die Einkaufsliste (🛒) oder nach links zum Überspringen (❌).</p>
+
+            <div v-if="swipeableRecipes.length === 0" class="empty-state">
+                <p>Du hast bereits alle Rezepte durchgesehen oder sie sind alle auf deiner Einkaufsliste!</p>
+                <button @click="currentView = 'list'" class="btn-primary">Zurück zur Liste</button>
+            </div>
+            
+            <div v-else class="swipe-container">
+                <div 
+                    :key="currentSwipeRecipe.id"
+                    class="swipe-card" 
+                    :class="[swipeAnimation]"
+                    
+                    @touchstart="handleTouchStart"
+                    @touchmove="handleTouchMove"
+                    @touchend="handleTouchEnd"
+                >
+                    <div class="swipe-indicator right-indicator">🛒</div>
+                    <div class="swipe-indicator left-indicator">❌</div>
+
+                    <div class="card-image" :style="currentSwipeRecipe.bild_dataurl ? { backgroundImage: 'url(' + currentSwipeRecipe.bild_dataurl + ')' } : {}">
+                        <span v-if="!currentSwipeRecipe.bild_dataurl">🍲</span>
+                    </div>
+                    <div class="card-content">
+                        <h3>{{ currentSwipeRecipe.titel }}</h3>
+                        <p>⏱️ {{ currentSwipeRecipe.zubereitungszeit_min }} Min | 🏷️ {{ currentSwipeRecipe.kategorien.typ[0] }}</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <main v-if="currentView === 'form'" class="form-view">
+            <h2>{{ isEditing ? 'Rezept bearbeiten' : 'Neues Rezept' }}</h2>
+            
+            <div class="form-group">
+                <label for="titel">Titel</label>
+                <input id="titel" type="text" v-model="formData.titel">
+            </div>
+
+            <div class="form-group">
+                <label for="zeit">Zubereitungszeit (Minuten)</label>
+                <input id="zeit" type="number" v-model.number="formData.zubereitungszeit_min" min="0">
+            </div>
+            
+            <div class="form-group">
+                <label for="kategorie">Kategorie (Typ)</label>
+                <select id="kategorie" v-model="formData.kategorien.typ[0]">
+                    <option v-for="cat in availableCategories" :key="cat" :value="cat">{{ cat }}</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="ernaehrung">Ernährungs-Typ</label>
+                <select id="ernaehrung" v-model="formData.kategorien.ernaehrung[0]">
+                    <option v-for="diet in availableDiets" :key="diet" :value="diet">{{ diet }}</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Aufwand</label>
+                <div class="radio-group">
+                    <label><input type="radio" v-model="formData.kategorien.aufwand" value="Niedrig"> Niedrig</label>
+                    <label><input type="radio" v-model="formData.kategorien.aufwand" value="Mittel"> Mittel</label>
+                    <label><input type="radio" v-model="formData.kategorien.aufwand" value="Hoch"> Hoch</label>
+                </div>
+            </div>
+
+            <hr>
+
+            <h3>Zutaten</h3>
+            <div class="form-group ingredient-form" v-for="(zutat, index) in formData.zutaten" :key="index">
+                <input type="text" v-model="zutat.menge" placeholder="Menge (z.B. 100g)">
+                <input type="text" v-model="zutat.name" placeholder="Name (z.B. Mehl)">
+                <button @click="removeIngredient(index)" class="btn-danger btn-icon">🗑️</button>
+            </div>
+            <button @click="addIngredient" class="btn-secondary full-width" style="margin-bottom: 20px;">+ Zutat hinzufügen</button>
+
+            <hr>
+
+            <h3>Anleitung</h3>
+            <div class="form-group">
+                <textarea v-model="anleitungText" rows="6" placeholder="Gib hier jeden Schritt in einer neuen Zeile ein."></textarea>
+            </div>
+            
+            <h3>Notizen (optional)</h3>
+            <div class="form-group">
+                <textarea v-model="formData.notizen" rows="3" placeholder="Platz für persönliche Anmerkungen, Variationen, etc."></textarea>
+            </div>
+            
+            <hr>
+
+            <h3>Bild</h3>
+            <div class="form-group">
+                <input type="file" @change="handleImageUpload" accept="image/*" id="imageUpload">
+                <canvas id="imageCanvas" style="display: none;"></canvas>
+                <div v-if="formData.bild_dataurl" class="current-image-preview" :style="{ backgroundImage: 'url(' + formData.bild_dataurl + ')' }"></div>
+            </div>
+
+            <div class="form-actions">
+                <button @click="saveRecipe" class="btn-primary">{{ isEditing ? 'Änderungen speichern' : 'Rezept speichern' }}</button>
+                <button @click="pasteTemplate" class="btn-secondary">📋 JSON einfügen</button>
+            </div>
+        </main>
+        
+        <main v-if="currentView === 'settings'" class="settings-view">
+            <h2>⚙️ Einstellungen</h2>
+            <div class="io-box">
+                <h3>Datenbank Verwaltung</h3>
+                <button @click="exportData">⬇️ Backup speichern</button>
+                <div class="upload-btn-wrapper">
+                    <button>⬆️ Backup laden</button>
+                    <input type="file" @change="importData" accept=".json">
+                </div>
+            </div>
+            
+            <div class="io-box" style="margin-top: 20px;">
+                <h3>Entwickler-Tools</h3>
+                <button @click="shareAllData" class="btn-secondary">Export für Teilen (JSON)</button>
+            </div>
+        </main>
+
+        <main v-if="currentView === 'filters'" class="form-view">
+            <h2>🔎 Suche & Filter</h2>
+            
+            <div class="form-group">
+                <label>Favoriten</label>
+                <div class="radio-group">
+                    <label><input type="radio" v-model="filters.isFavorite" :value="false"> Alle anzeigen</label>
+                    <label><input type="radio" v-model="filters.isFavorite" :value="true"> Nur Favoriten ❤️</label>
+                </div>
+            </div>
+            
+            <hr style="margin-bottom: 20px; border-color: #eee;">
+            
+            <div class="form-group">
+                <label>Titel/Zutaten Suche</label>
+                <input type="text" v-model="filters.search" placeholder="Nach Apfel oder Mehl suchen...">
+            </div>
+            <div class="form-group">
+                <label>Kategorie (Typ)</label>
+                <select v-model="filters.kategorie">
+                    <option value="">Alle Typen</option> 
+                    
+                    <option v-for="cat in availableCategories" :key="cat" :value="cat">
+                        {{ cat }}
+                    </option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Ernährungs-Typ</label>
+                <select v-model="filters.ernaehrung">
+                    <option value="">Alle (Filter zurücksetzen)</option> 
+                    
+                    <option v-for="diet in availableDiets" :key="diet" :value="diet">
+                        {{ diet }}
+                    </option>
+                </select>
+            </div>
+            
+            <button @click="resetFilters" class="btn-secondary">Filter zurücksetzen</button>
+        </main>
+
+    </div>
+
+    <script type="module" src="./src/js/app.js"></script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./service-worker.js');
+        }
+    </script>
+</body>
+</html>

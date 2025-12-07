@@ -1,0 +1,601 @@
+/* Grundreset & Typografie */
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f5; margin: 0; padding-bottom: 80px; }
+[v-cloak] { display: none; } /* Versteckt App bis Vue geladen ist */
+
+/* Header */
+header { background: #fff; padding: 15px 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+h1 { margin: 0; font-size: 1.2rem; color: #333; }
+
+main { padding: 20px; max-width: 800px; margin: 0 auto; }
+
+/* Filter & Suche */
+.filter-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.filter-options { display: flex; gap: 10px; }
+input, select, textarea { padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; width: 100%; }
+.search-input { border: 1px solid #ccc; }
+
+/* Grid Layout */
+.recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+
+/* Rezept Karte */
+.recipe-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.1s; position: relative; } /* Wichtig für .favorite-btn */
+.recipe-card:active { transform: scale(0.98); }
+.card-image { height: 120px; background-color: #eee; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+.card-content { padding: 10px; }
+.card-content h3 { margin: 0 0 5px 0; font-size: 1rem; }
+.card-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: #666; }
+
+/* Formulare */
+.form-view { background: #fff; padding: 20px; border-radius: 12px; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+.form-row { display: flex; gap: 10px; }
+.ingredient-row { display: flex; gap: 5px; margin-bottom: 5px; }
+
+/* Detailansicht */
+.detail-img { width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; }
+.tags { display: flex; gap: 5px; margin-top: 5px; }
+.tag { background: #e3f2fd; color: #1565c0; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; }
+.detail-content h3 { border-bottom: 2px solid #f0f0f0; padding-bottom: 5px; margin-top: 20px; }
+.detail-actions { margin-top: 30px; display: flex; gap: 10px; }
+
+/* Buttons */
+button { border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.9rem; }
+.btn-primary { background: #1976D2; color: white; }
+.btn-secondary { background: #f0f0f0; color: #333; }
+.btn-danger { background: #ffebee; color: #c62828; }
+.btn-small { padding: 5px 10px; font-size: 0.8rem; background: #eee; }
+.btn-icon { padding: 0 10px; background: none; font-size: 1.2rem; }
+
+/* Utilities */
+.io-box { background: #f9f9f9; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px dashed #ccc; }
+/* --- NEUE STYLES FÜR SETTINGS-ANSICHT --- */
+
+.io-box h3 {
+    margin-top: 0;
+}
+
+/* Gruppiert die Export- und Share-Buttons */
+.io-buttons-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* Abstand zwischen den Buttons */
+    margin-bottom: 10px;
+}
+
+/* Stellt sicher, dass die Buttons volle Breite einnehmen */
+.io-buttons-group button {
+    width: 100%;
+    /* Etwas größere Schrift für mehr Präsenz */
+    font-size: 1rem;
+    padding: 12px 15px;
+}
+
+/* Stellt sicher, dass der Import-Button auch volle Breite hat */
+.upload-btn-wrapper {
+    /* Wichtig: Muss 'block' oder 'flex' sein, damit der Button 100% Breite bekommt */
+    display: block; 
+}
+.upload-btn-wrapper button {
+    width: 100%;
+    font-size: 1rem;
+    padding: 12px 15px;
+}
+.upload-btn-wrapper { position: relative; overflow: hidden; display: inline-block; margin-left: 10px; }
+.upload-btn-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; }
+
+/* Fixierte untere Navigation */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: #ffffff;
+    box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 1000;
+}
+.bottom-nav .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5px 0;
+    cursor: pointer;
+    font-size: 0.7rem;
+    color: #666;
+    transition: color 0.2s;
+}
+.bottom-nav .nav-item .icon {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+.bottom-nav .nav-item.active {
+    color: #1976D2;
+}
+
+/* Floating Action Button (FAB) */
+.bottom-nav .btn-fab {
+    background: #1977D2;
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    transform: translateY(-5px); /* Hebt den Button leicht an */
+    font-size: 2rem;
+    font-weight: normal;
+}
+.bottom-nav .btn-fab span {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+/* Header Button Style (für den neuen Settings-Button) */
+header .btn-icon {
+    background: none;
+    color: #333;
+    font-size: 1.2rem;
+    padding: 5px;
+}
+
+/* Filter Badges Styling */
+.filter-badges-container {
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #e9ecef;
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.badge-label {
+    color: #495057;
+    font-weight: bold;
+}
+
+.filter-badge {
+    background-color: #1976D2;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: normal;
+}
+
+.badge-clear-btn {
+    background: none;
+    border: none;
+    color: white;
+    padding: 0 0 0 4px;
+    margin: 0;
+    line-height: 1;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.badge-clear-btn:hover {
+    opacity: 1;
+}
+
+/* NEU: Favoriten-Button Styling */
+.favorite-btn {
+    position: absolute; 
+    top: 5px;
+    right: 5px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    line-height: 1;
+    font-size: 1.2rem;
+    z-index: 10;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    display: flex; /* Zentrierung des Herzens */
+    justify-content: center;
+    align-items: center;
+}
+/* Styling für den großen Button in der Detailansicht */
+.favorite-btn.large-detail {
+    position: static; 
+    width: auto;
+    height: auto;
+    padding: 8px 15px;
+    border-radius: 8px;
+    background: #fff;
+    color: #c62828;
+    border: 1px solid #c62828;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+}
+
+/* --- KOCHMODUS STYLES --- */
+
+.cooking-view {
+    display: flex;
+    flex-direction: column;
+    height: 85vh; /* Fast volle Höhe nutzen */
+    background: #fff;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 2000; /* Über allem anderen */
+    padding: 15px;
+}
+
+.cooking-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.step-indicator {
+    font-weight: bold;
+    color: #666;
+}
+
+/* Der eigentliche Schritt-Text */
+.step-content {
+    flex-grow: 1; /* Nimmt den meisten Platz ein */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.big-step-text {
+    font-size: 1.8rem;
+    line-height: 1.4;
+    color: #222;
+}
+
+/* Timer Box */
+.timer-box {
+    background: #f5f5f5;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    text-align: center;
+    transition: background 0.3s;
+}
+.timer-running {
+    background: #e3f2fd;
+    border: 1px solid #1976D2;
+}
+.timer-alarm {
+    background: #ffebee;
+    border: 2px solid #c62828;
+    animation: pulse 1s infinite;
+}
+
+.timer-setup input {
+    width: 60px;
+    text-align: center;
+    font-size: 1.5rem;
+    padding: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+.countdown {
+    font-size: 3rem;
+    font-weight: bold;
+    font-family: monospace;
+    display: block;
+    margin-bottom: 10px;
+}
+
+/* Navigation Buttons unten */
+.cooking-nav {
+    display: flex;
+    gap: 10px;
+}
+.nav-btn {
+    flex: 1;
+    padding: 20px;
+    font-size: 1.2rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background: #eee;
+}
+.nav-btn.primary {
+    background: #1976D2;
+    color: white;
+}
+.nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* Zutaten Modal Overlay */
+.ingredients-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3000;
+}
+.ingredients-modal {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    width: 90%;
+    max-height: 80%;
+    overflow-y: auto;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+.full-width {
+    width: 100%;
+    margin-top: 15px;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+/* --- EINKAUFSLISTEN STYLES --- */
+
+/* Button auf der Rezeptkarte (oben links) */
+.cart-btn-card {
+    position: absolute;
+    top: 5px;
+    left: 5px; /* Links positioniert */
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    line-height: 1;
+    font-size: 1.2rem;
+    z-index: 10;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.cart-btn-card.in-cart {
+    background-color: #e8f5e9; /* Hellgrün wenn aktiv */
+    border: 1px solid #4caf50;
+}
+
+/* Einkaufslisten Items */
+.shopping-item {
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.shopping-header {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+.shopping-thumb {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background-color: #eee;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.shopping-title {
+    flex-grow: 1;
+}
+.shopping-title h3 {
+    margin: 0 0 5px 0;
+    font-size: 1.1rem;
+}
+.remove-btn {
+    font-size: 0.8rem;
+    color: #c62828;
+    padding: 0;
+}
+
+/* Zutaten Liste mit Custom Checkbox */
+.shopping-ingredients {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.shopping-ingredients li {
+    margin-bottom: 8px;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: 1rem;
+    user-select: none;
+}
+
+.checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+/* Custom Checkbox Design */
+.checkmark {
+    height: 22px;
+    width: 22px;
+    background-color: #eee;
+    border-radius: 4px;
+    margin-right: 10px;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.checkbox-container:hover input ~ .checkmark {
+    background-color: #ccc;
+}
+
+.checkbox-container input:checked ~ .checkmark {
+    background-color: #1976D2;
+}
+
+/* Haken Icon */
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+}
+
+.checkbox-container input:checked ~ .checkmark:after {
+    display: block;
+}
+
+.checkbox-container .checkmark:after {
+    left: 8px;
+    top: 4px;
+    width: 6px;
+    height: 12px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* Durchstreichen wenn erledigt */
+.checkbox-container input:checked ~ .ing-text {
+    text-decoration: line-through;
+    color: #999;
+}
+
+/* --- SWIPE MODUS STYLES --- */
+
+.swipe-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+}
+
+.swipe-hint {
+    margin-bottom: 20px;
+    color: #666;
+    text-align: center;
+}
+
+.swipe-container {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: 450px; /* Definierte Höhe für die Karte */
+    margin-bottom: 20px;
+}
+
+.swipe-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    overflow: hidden;
+    transition: transform 0.5s ease-in-out, opacity 0.5s ease-in-out;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Visuelle Swipe-Aktionen */
+.swipe-card.right {
+    transform: translateX(200%) rotate(10deg); /* Karte nach rechts wegschieben */
+    opacity: 0;
+}
+.swipe-card.left {
+    transform: translateX(-200%) rotate(-10deg); /* Karte nach links wegschieben */
+    opacity: 0;
+}
+
+.swipe-card .card-image {
+    height: 70%;
+    width: 100%;
+    background-size: cover;
+    background-position: center;
+    background-color: #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    color: #999;
+}
+
+.swipe-card .card-content {
+    height: 30%;
+    padding: 15px;
+}
+
+.swipe-card h3 {
+    margin-top: 0;
+    margin-bottom: 5px;
+    font-size: 1.3rem;
+}
+
+/* Overlay für die Klickbereiche/Aktionen */
+.swipe-actions-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+}
+
+.swipe-action {
+    /* Macht die Hälfte der Karte klickbar */
+    width: 50%; 
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0; /* Versteckt den Text '❌'/'🛒' */
+}
+
+/* Manueller Swipe Button-Bereich (für Desktop/Fallback) */
+.manual-swipe-controls {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 400px;
+    gap: 15px;
+    margin-top: 20px;
+}
